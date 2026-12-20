@@ -1,0 +1,6 @@
+{
+  "appId": "com.activitypoint.app",
+  "appName": "ActivityPoint",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
