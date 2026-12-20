@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ActivityPoint — สะสมคะแนนกิจกรรม</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, sans-serif; }
+    body {
+      margin: 0;
+      background: #f3f4f6;
+      color: #1f2937;
+      padding: calc(env(safe-area-inset-top, 16px) + 16px) 16px 32px 16px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { text-align: center; color: #2563eb; margin: 0 0 4px 0; font-size: 26px; }
+    .subtitle { text-align: center; color: #6b7280; margin: 0 0 18px 0; font-size: 14px; }
+    .card {
+      background: #fff;
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 17px;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    input, select {
+      flex: 1;
+      min-width: 130px;
+      padding: 11px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: #111827;
+    }
+    input:focus, select:focus { outline: 2px solid #93c5fd; border-color: #2563eb; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:active { opacity: 0.85; transform: scale(0.98); }
+    button.danger { background: #ef4444; font-size: 13px; padding: 7px 11px; }
+    .alert {
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-weight: bold;
+      font-size: 14px;
+      display: none;
+      line-height: 1.45;
+    }
+    .alert.success { background: #dcfce7; color: #166534; display: block; border: 1px solid #86efac; }
+    .alert.error { background: #fee2e2; color: #991b1b; display: block; border: 1px solid #fca5a5; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .badge.pass { background: #dcfce7; color: #166534; }
+    .badge.fail { background: #fef3c7; color: #92400e; }
+    .tag {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin: 2px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+      gap: 10px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .threshold-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .threshold-box input { max-width: 90px; text-align: center; font-weight: bold; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; min-width: 460px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; font-size: 14px; vertical-align: top; }
+    th { background: #f9fafb; color: #4b5563; }
+    .empty { text-align: center; color: #9ca3af; padding: 16px; font-size: 14px; }
+    .card-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .card-header-flex h2 { border: none; margin: 0; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏆 ActivityPoint</h1>
+    <p class="subtitle">ลงทะเบียนกิจกรรม • บันทึกผู้เข้าร่วม • ตรวจเกณฑ์ผ่าน</p>
+
+    <div class="threshold-box">
+      <strong>🎯 เกณฑ์คะแนนผ่าน:</strong>
+      <div>
+        <input type="number" id="passThreshold" value="50" min="1" onchange="saveThreshold()"> คะแนน
+      </div>
+    </div>
+
+    <!-- 1. ลงทะเบียนกิจกรรม -->
+    <div class="card">
+      <h2>1. ลงทะเบียนกิจกรรม</h2>
+      <div class="row">
+        <input type="text" id="actName" placeholder="ชื่อกิจกรรม (เช่น จิตอาสาเก็บขยะ)">
+        <input type="number" id="actPoint" placeholder="คะแนน" min="1" style="max-width: 110px;">
+        <button onclick="addActivity()">+ เพิ่ม</button>
+      </div>
+      <div id="activityList"></div>
+    </div>
+
+    <!-- 2. บันทึกผู้เข้าร่วม -->
+    <div class="card">
+      <h2>2. บันทึกผู้เข้าร่วมกิจกรรม</h2>
+      <div id="alertBox" class="alert"></div>
+      <div class="row">
+        <input type="text" id="userId" placeholder="รหัสผู้เข้าร่วม (เช่น 66001)">
+        <input type="text" id="userName" placeholder="ชื่อ-นามสกุล">
+      </div>
+      <div class="row">
+        <select id="actSelect"></select>
+        <button onclick="recordParticipation()">บันทึกเข้าร่วม</button>
+      </div>
+    </div>
+
+    <!-- 3. สรุปคะแนนและตรวจเกณฑ์ -->
+    <div class="card">
+      <div class="card-header-flex">
+        <h2>3. สรุปคะแนน & สถานะผ่านเกณฑ์</h2>
+        <button class="danger" onclick="resetAll()">ล้างข้อมูล</button>
+      </div>
+      <div class="table-wrap" id="summaryTable"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'activityPointData_v1';
+
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      threshold: 50,
+      activities: [
+        { id: 'act1', name: 'ปฐมนิเทศนักศึกษาใหม่', points: 30 },
+        { id: 'act2', name: 'จิตอาสาพัฒนาชุมชน', points: 25 }
+      ],
+      records: []
+    };
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+    }
+
+    function saveThreshold() {
+      const val = parseInt(document.getElementById('passThreshold').value, 10);
+      data.threshold = (!isNaN(val) && val > 0) ? val : 50;
+      saveData();
+    }
+
+    function showAlert(msg, type) {
+      const box = document.getElementById('alertBox');
+      box.textContent = msg;
+      box.className = 'alert ' + type;
+    }
+
+    function addActivity() {
+      const name = document.getElementById('actName').value.trim();
+      const points = parseInt(document.getElementById('actPoint').value, 10);
+      if (!name || isNaN(points) || points <= 0) {
+        showAlert('⚠️ กรุณากรอกชื่อกิจกรรมและคะแนนให้ถูกต้อง (มากกว่า 0)', 'error');
+        return;
+      }
+      data.activities.push({ id: 'act_' + Date.now(), name, points });
+      document.getElementById('actName').value = '';
+      document.getElementById('actPoint').value = '';
+      showAlert(`✅ เพิ่มกิจกรรม "${name}" (+${points} คะแนน) เรียบร้อยแล้ว`, 'success');
+      saveData();
+    }
+
+    function deleteActivity(actId) {
+      data.activities = data.activities.filter(a => a.id !== actId);
+      data.records = data.records.filter(r => r.actId !== actId);
+      saveData();
+    }
+
+    function recordParticipation() {
+      const userId = document.getElementById('userId').value.trim();
+      const userName = document.getElementById('userName').value.trim();
+      const actId = document.getElementById('actSelect').value;
+
+      if (!userId || !userName || !actId) {
+        showAlert('⚠️ กรุณากรอกรหัสผู้เข้าร่วม ชื่อ และเลือกกิจกรรมให้ครบ', 'error');
+        return;
+      }
+
+      const activity = data.activities.find(a => a.id === actId);
+      if (!activity) {
+        showAlert('⚠️ ไม่พบกิจกรรมที่เลือก', 'error');
+        return;
+      }
+
+      // เช็กกันเข้าร่วมกิจกรรมเดิมซ้ำ
+      const isDuplicate = data.records.some(
+        r => r.userId.toLowerCase() === userId.toLowerCase() && r.actId === actId
+      );
+
+      if (isDuplicate) {
+        showAlert(`❌ เข้าร่วมซ้ำ! รหัส "${userId}" เคยเข้าร่วม "${activity.name}" ไปแล้ว ไม่ได้รับคะแนนเพิ่ม`, 'error');
+        return;
+      }
+
+      data.records.push({ userId, userName, actId });
+      showAlert(`✅ บันทึกสำเร็จ! ${userName} (${userId}) ได้รับ +${activity.points} คะแนน จาก "${activity.name}"`, 'success');
+      saveData();
+    }
+
+    function resetAll() {
+      if (confirm('ต้องการล้างข้อมูลทั้งหมดและกลับไปค่าเริ่มต้นใช่ไหม?')) {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      }
+    }
+
+    function render() {
+      document.getElementById('passThreshold').value = data.threshold;
+
+      const actList = document.getElementById('activityList');
+      const actSelect = document.getElementById('actSelect');
+      actSelect.innerHTML = '';
+
+      if (data.activities.length === 0) {
+        actList.innerHTML = '<div class="empty">ยังไม่มีกิจกรรม กรุณาเพิ่มกิจกรรมด้านบน</div>';
+        actSelect.innerHTML = '<option value="">-- ไม่มีกิจกรรม --</option>';
+      } else {
+        actList.innerHTML = data.activities.map(a => `
+          <div class="list-item">
+            <div><strong>${escapeHtml(a.name)}</strong> <span class="tag">+${a.points} คะแนน</span></div>
+            <button class="danger" onclick="deleteActivity('${a.id}')">ลบ</button>
+          </div>
+        `).join('');
+
+        actSelect.innerHTML = data.activities.map(a =>
+          `<option value="${a.id}">${escapeHtml(a.name)} (+${a.points} คะแนน)</option>`
+        ).join('');
+      }
+
+      const summaryDiv = document.getElementById('summaryTable');
+      if (data.records.length === 0) {
+        summaryDiv.innerHTML = '<div class="empty">ยังไม่มีประวัติการเข้าร่วมกิจกรรม</div>';
+        return;
+      }
+
+      const users = {};
+      data.records.forEach(r => {
+        const key = r.userId.toLowerCase();
+        const act = data.activities.find(a => a.id === r.actId);
+        if (!act) return;
+        if (!users[key]) {
+          users[key] = { userId: r.userId, userName: r.userName, total: 0, joined: [] };
+        }
+        users[key].total += act.points;
+        users[key].joined.push(`${act.name} (+${act.points})`);
+      });
+
+      const rows = Object.values(users).map(u => {
+        const isPass = u.total >= data.threshold;
+        const statusHtml = isPass
+          ? `<span class="badge pass">✅ ผ่านเกณฑ์</span>`
+          : `<span class="badge fail">⏳ ขาดอีก ${data.threshold - u.total} คะแนน</span>`;
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(u.userId)}</strong><br>${escapeHtml(u.userName)}</td>
+            <td>${u.joined.map(j => `<span class="tag">${escapeHtml(j)}</span>`).join('')}</td>
+            <td><strong>${u.total}</strong> / ${data.threshold}</td>
+            <td>${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      summaryDiv.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ผู้เข้าร่วม</th>
+              <th>กิจกรรมที่ทำแล้ว</th>
+              <th>คะแนนรวม</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
